@@ -653,11 +653,13 @@
 
     .ranking-panel { margin-top: 0; padding: 18px; gap: 14px; border-radius: 16px; border-color: #29345e; background: #12162b; }
     .ranking-panel::before { content: 'Ranking'; color: var(--amarelo); font-size: 1.08rem; letter-spacing: .04em; }
-    .tabs { order: 1; padding: 4px; border: 0; border-radius: 10px; background: #090b18; }
+    .tabs { order: 1; grid-template-columns: repeat(3, 1fr); padding: 4px; border: 0; border-radius: 10px; background: #090b18; }
     .tab-btn { padding: 9px 8px; font-size: .72rem; text-transform: uppercase; }
     .tab-btn.active { background: #1a2140; color: #f4f5ff; }
     .tab-panel { order: 2; }
     #tab-champs { max-height: 360px; overflow-y: auto; padding-right: 4px; }
+    #tab-precision { max-height: 360px; overflow-y: auto; padding-right: 4px; }
+    #tab-precision tr.r1 .rank-num { background: rgba(250, 204, 21, .16); color: var(--gold); }
     table { table-layout: fixed; }
     th { display: none; }
     td { padding: 12px 7px; border-bottom-color: #29345e; font-size: .82rem; }
@@ -779,6 +781,7 @@
       <div class="tabs">
         <button class="tab-btn active" data-tab="tab-rank" type="button">Top 10</button>
         <button class="tab-btn" data-tab="tab-champs" type="button">Campeões</button>
+        <button class="tab-btn" data-tab="tab-precision" type="button">Precisão</button>
       </div>
 
       <div class="tab-panel active" id="tab-rank">
@@ -799,6 +802,14 @@
         </table>
       </div>
 
+      <div class="tab-panel" id="tab-precision">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Nome</th><th>Acertos exatos</th><th>Modo</th></tr>
+          </thead>
+          <tbody id="precisionBody"></tbody>
+        </table>
+      </div>
       <div class="ranking-footer">
         <div class="footer-actions">
           <button id="btnExport" type="button">Exportar CSV</button>
@@ -1815,9 +1826,42 @@
       });
     }
 
+    function renderPrecision() {
+      const tbody = document.getElementById('precisionBody');
+      tbody.textContent = '';
+      const mapa = new Map();
+      attempts.filter(a => Number(a.ms) === TARGET_MS || Number(a.diff) === 0).forEach(a => {
+        const k = recordPlayerKey(a);
+        let r = mapa.get(k);
+        if (!r) r = { nome: a.nome, acertos: 0, modo: a.modo || 'classic', ultimo: 0 };
+        r.nome = cleanName(a.nome);
+        r.acertos++;
+        r.modo = a.modo || 'classic';
+        r.ultimo = Math.max(r.ultimo, a.ts || 0);
+        mapa.set(k, r);
+      });
+      const lista = [...mapa.values()].sort((a, b) => b.acertos - a.acertos || b.ultimo - a.ultimo);
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty">Ainda ninguém acertou 10.000s. Seja o primeiro!</td></tr>';
+        return;
+      }
+      lista.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        if (i < 3) tr.className = `r${i + 1}`;
+        tr.innerHTML = `
+          <td><span class="rank-num mono">${i + 1}</span></td>
+          <td class="name-cell">${escapeHtml(r.nome)}</td>
+          <td class="mono">${r.acertos}x<span class="diff-sub">10.000s · ${escapeHtml(modeLabel(r.modo))}</span></td>
+          <td><span class="mode-tag ${escapeHtml(r.modo)}">${escapeHtml(modeLabel(r.modo))}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
     function renderAllRankings() {
       renderRanking();
       renderChamps();
+      renderPrecision();
       renderDatalist();
     }
 
