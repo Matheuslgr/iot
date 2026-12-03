@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desafio 10.00s · IoT</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121722;
+      --surface-2: #181f2d;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --azul: #06b6d4;
+      --amarelo: #f59e0b;
+      --gold: #facc15;
+      --silver: #cbd5e1;
+      --bronze: #fb923c;
+      --green: #10b981;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header minimalista */
+    .topbar {
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .status-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--dim);
+    }
+    .dot.usb { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.demo { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 10px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    button:hover:not(:disabled), select:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #btnConnect.connected {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+    #btnDemo.active {
+      background: rgba(139, 92, 246, 0.16);
+      border-color: rgba(139, 92, 246, 0.55);
+      color: #ddd6fe;
+    }
+
+    svg.ico {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Layout principal limpo */
+    .main {
+      flex: 1;
+      width: 100%;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 28px 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(400px, 500px);
+      gap: 32px;
+      align-items: start;
+    }
+
+    /* Palco do Jogo */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .mode-bar {
+      display: inline-grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+    }
+    .mode-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      line-height: 1.2;
+    }
+    .mode-btn .mode-hint {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--dim);
+    }
+    .mode-btn:hover:not(:disabled) {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: transparent;
+    }
+    .mode-btn.active {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .mode-btn.active .mode-hint {
+      color: var(--azul);
+    }
+
+    /* Cronômetro grande e limpo */
+    .timer-wrap {
+      text-align: center;
+    }
+    #mainTimer {
+      font-size: clamp(4.8rem, 7.5vw, 7.2rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+    #mainTimer.blind { color: var(--dim); }
+    #mainTimer.fake { color: #f87171; }
+    #mainTimer.countdown { color: var(--azul); }
+
+    #roundInfo {
+      margin-top: 10px;
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* Cards dos Jogadores */
+    .players {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      width: 100%;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid transparent;
+      border-radius: 18px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.25s;
+    }
+    .card.azul { border-top-color: var(--azul); }
+    .card.amarelo { border-top-color: var(--amarelo); }
+
+    .card.azul.locked {
+      background: rgba(6, 182, 212, 0.08);
+      border-color: rgba(6, 182, 212, 0.45);
+      border-top-color: var(--azul);
+    }
+    .card.amarelo.locked {
+      background: rgba(245, 158, 11, 0.08);
+      border-color: rgba(245, 158, 11, 0.45);
+      border-top-color: var(--amarelo);
+    }
+    .card.winner {
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 18px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .player-label {
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .azul .player-label { color: var(--azul); }
+    .amarelo .player-label { color: var(--amarelo); }
+
+    /* Pontuação Melhor de 5 */
+    .pips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 2px solid var(--border-strong);
+      transition: all 0.2s;
+    }
+    .azul .pip.on { background: var(--azul); border-color: var(--azul); box-shadow: 0 0 10px rgba(6, 182, 212, 0.6); }
+    .amarelo .pip.on { background: var(--amarelo); border-color: var(--amarelo); box-shadow: 0 0 10px rgba(245, 158, 11, 0.6); }
+    .score-num {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-left: 6px;
+    }
+
+    .name-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-size: 1.25rem;
+      font-weight: 600;
+      transition: border-color 0.2s;
+    }
+    .azul .name-input:focus { outline: none; border-color: var(--azul); }
+    .amarelo .name-input:focus { outline: none; border-color: var(--amarelo); }
+    .name-input::placeholder { color: var(--dim); font-weight: 400; }
+    .name-input.warn { border-color: var(--red); animation: shake 0.28s ease; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .time-result {
+      font-size: clamp(2.8rem, 4.2vw, 4.2rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .diff-result {
+      font-size: 1.25rem;
+      color: var(--muted);
+      min-height: 1.4em;
+    }
+    .diff-result .early { color: #60a5fa; font-weight: 700; }
+    .diff-result .late { color: #fb923c; font-weight: 700; }
+    .diff-result .exact { color: #34d399; font-weight: 800; }
+
+    .status-badge {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold);
+      min-height: 1.3em;
+    }
+
+    .demo-key-btn {
+      display: none;
+      width: 100%;
+      justify-content: center;
+      padding: 12px;
+      font-size: 1rem;
+    }
+    body.demo-active .demo-key-btn { display: inline-flex; }
+
+    /* Área do botão Iniciar */
+    .stage-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    #banner {
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-align: center;
+      min-height: 1.4em;
+    }
+    #next {
+      font-size: 1rem;
+      color: var(--muted);
+      min-height: 1.3em;
+      text-align: center;
+    }
+
+    #btnStart {
+      padding: 16px 42px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      border-radius: 12px;
+      border: none;
+      background: #f8fafc;
+      color: #0b0e14;
+    }
+    #btnStart:hover:not(:disabled) { background: #e2e8f0; }
+    #btnStart.stop { background: var(--red); color: #fff; }
+    #btnStart.stop:hover:not(:disabled) { background: #dc2626; }
+
+    /* Painel de Ranking Limpo e Grande */
+    .ranking-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 5px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      padding: 10px 12px;
+      border-radius: 7px;
+      justify-content: center;
+    }
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--dim);
+      padding: 8px 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 13px 8px;
+      font-size: 1.08rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .rank-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--muted);
+      background: var(--bg);
+    }
+    tr.r1 .rank-num { background: rgba(250, 204, 21, 0.16); color: var(--gold); }
+    tr.r2 .rank-num { background: rgba(203, 213, 225, 0.16); color: var(--silver); }
+    tr.r3 .rank-num { background: rgba(251, 146, 60, 0.16); color: var(--bronze); }
+    tr.r1 td.name-cell { color: var(--gold); font-weight: 700; }
+
+    .diff-sub {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .mode-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .mode-tag.hardcore {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--dim);
+      padding: 36px 12px;
+      font-size: 1rem;
+    }
+
+    .ranking-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .footer-actions { display: flex; gap: 8px; }
+    .footer-actions button { padding: 8px 14px; font-size: 0.88rem; }
+    .btn-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.15); border-color: var(--red); }
+
+    /* Modal de homônimos */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 11, 0.8);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .modal h2 { font-size: 1.25rem; }
+    .modal-desc { font-size: 0.95rem; color: var(--muted); line-height: 1.45; }
+    .dup-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dup-title { font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .dup-title.azul { color: var(--azul); }
+    .dup-title.amarelo { color: var(--amarelo); }
+    .dup-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dup-choice {
+      justify-content: center;
+      font-size: 0.9rem;
+      padding: 10px 12px;
+      background: var(--surface);
+    }
+    .dup-choice.active {
+      border-color: var(--azul);
+      background: rgba(6, 182, 212, 0.14);
+      color: var(--text);
+    }
+    .dup-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .dup-input:focus { outline: none; border-color: var(--azul); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+    .btn-primary { background: #f8fafc; color: #0b0e14; border-color: transparent; }
+    .btn-primary:hover:not(:disabled) { background: #e2e8f0; }
+
+    @media (max-width: 1120px) {
+      .main { grid-template-columns: 1fr; padding: 20px; }
+    }
+    @media (max-width: 680px) {
+      .topbar { padding: 14px 18px; }
+      .players { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>Desafio 10.00s</h1>
+      <span class="status-dot">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">Desconectado</span>
+      </span>
+    </div>
+
+    <div class="actions">
+      <button id="btnConnect" type="button">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+        <span id="btnConnectLabel">Conectar USB</span>
+      </button>
+      <button id="btnDemo" type="button">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
+        Simulador
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage">
+      <div class="mode-bar" id="modeBar" role="group" aria-label="Modo de jogo">
+        <button class="mode-btn active" data-mode="classic" type="button">
+          Clássico <span class="mode-hint">3s visível</span>
+        </button>
+        <button class="mode-btn" data-mode="hardcore" type="button">
+          Hardcore <span class="mode-hint">1.5s + distração</span>
+        </button>
+      </div>
+
+      <div class="timer-wrap">
+        <div id="mainTimer" class="mono">0.00s</div>
+        <div id="roundInfo">Melhor de 5 &bull; Alvo 10.000s</div>
+      </div>
+
+      <datalist id="playersList"></datalist>
+
+      <div class="players">
+        <div class="card azul" id="cardAzul">
+          <div class="card-head">
+            <span class="player-label">Jogador Azul</span>
+            <div class="pips" id="dotsAzul">
+              <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+              <span class="score-num mono" id="scoreAzul">0</span>
+            </div>
+          </div>
+          <input class="name-input" id="nameAzul" list="playersList" placeholder="Nome do jogador" maxlength="24" autocomplete="off" />
+          <div class="time-result mono" id="timeAzul">--.--s</div>
+          <div class="diff-result mono" id="diffAzul">Aguardando</div>
+          <div class="status-badge" id="badgeAzul"></div>
+          <button class="demo-key-btn" id="btnKeyAzul" type="button">Parar Azul (Tecla A)</button>
+        </div>
+
+        <div class="card amarelo" id="cardAmarelo">
+          <div class="card-head">
+            <span class="player-label">Jogador Amarelo</span>
+            <div class="pips" id="dotsAmarelo">
+              <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+              <span class="score-num mono" id="scoreAmarelo">0</span>
+            </div>
+          </div>
+          <input class="name-input" id="nameAmarelo" list="playersList" placeholder="Nome do jogador" maxlength="24" autocomplete="off" />
+          <div class="time-result mono" id="timeAmarelo">--.--s</div>
+          <div class="diff-result mono" id="diffAmarelo">Aguardando</div>
+          <div class="status-badge" id="badgeAmarelo"></div>
+          <button class="demo-key-btn" id="btnKeyAmarelo" type="button">Parar Amarelo (Tecla L)</button>
+        </div>
+      </div>
+
+      <div class="stage-bottom">
+        <div id="banner">Conecte o Arduino USB ou ative o Simulador</div>
+        <div id="next"></div>
+        <button id="btnStart" disabled type="button">Iniciar Partida</button>
+      </div>
+    </section>
+
+    <aside class="ranking-panel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tab-rank" type="button">Top 10</button>
+        <button class="tab-btn" data-tab="tab-champs" type="button">Campeões</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-rank">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Nome</th><th>Melhor Tempo</th><th>Modo</th></tr>
+          </thead>
+          <tbody id="rankBody"></tbody>
+        </table>
+      </div>
+
+      <div class="tab-panel" id="tab-champs">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Nome</th><th>Títulos</th><th>Placar</th></tr>
+          </thead>
+          <tbody id="champBody"></tbody>
+        </table>
+      </div>
+
+      <div class="ranking-footer">
+        <div class="footer-actions">
+          <button id="btnExport" type="button">Exportar CSV</button>
+          <button id="btnClear" class="btn-danger" type="button">Limpar</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="dupModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dupHeading">
+      <h2 id="dupHeading">Identificar competidores</h2>
+      <p class="modal-desc" id="dupDesc"></p>
+      <div id="dupBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="modal-actions">
+        <button id="btnDupCancel" type="button">Cancelar</button>
+        <button id="btnDupConfirm" class="btn-primary" type="button">Confirmar e Iniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let port, writer, reader;
+    let startTimestamp = 0;
+    let timerInterval = null;
+    let resAzul = null;
+    let resAmarelo = null;
+
+    let autoMode = false;
+    let demoMode = false;
+    let demoEndTimeout = null;
+    let demoEarlyTimeout = null;
+    let nextTimeout = null;
+    let endResetTimeout = null;
+    let countdownInterval = null;
+    let startWatchdog = null;
+    let roundActive = false;
+    const score = { Azul: 0, Amarelo: 0 };
+    let roundsPlayed = 0;
+    let startTries = 0;
+    let lastBeepSecond = 0;
+    let lastFakeUpdate = 0;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    const WINS_TO_WIN = 3;
+    const PRE_START_SECONDS = 3;
+    const NEXT_DELAY_MS = 2000;
+    const TARGET_MS = 10000;
+    const DEMO_MAX_MS = 15000;
+    const STORE_KEY = 'desafio10s_tentativas_v1';
+    const MATCH_KEY = 'desafio10s_partidas_v1';
+
+    let storageEngine = 'local';
+    let attempts = [];
+    let matches = [];
+    let roundNames = { Azul: '', Amarelo: '' };
+    let roundPlayerIds = { Azul: '', Amarelo: '' };
+    let activePlayers = { Azul: null, Amarelo: null };
+
+    const btnConnect = document.getElementById('btnConnect');
+    const btnDemo = document.getElementById('btnDemo');
+    const btnStart = document.getElementById('btnStart');
+    const modeButtons = document.querySelectorAll('.mode-btn');
+    let currentGameMode = 'classic';
+    const mainTimer = document.getElementById('mainTimer');
+    const banner = document.getElementById('banner');
+    const nextEl = document.getElementById('next');
+    const connDot = document.getElementById('connDot');
+    const connText = document.getElementById('connText');
+
+    function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').trim(); }
+    function nameKey(n) {
+      return cleanName(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function formatSignedDelta(ms) {
+      const signed = (ms - TARGET_MS) / 1000;
+      if (ms === TARGET_MS) return '0.000s (EXATO)';
+      return (signed > 0 ? '+' : '') + signed.toFixed(3) + 's';
+    }
+
+    function loadLocal(key) {
+      try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; }
+    }
+    function saveLocal(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    async function initStorage() {
+      const localA = loadLocal(STORE_KEY);
+      const localM = loadLocal(MATCH_KEY);
+      try {
+        const res = await fetch('/api/data', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data.engine !== 'sqlite') throw new Error('Sem SQLite');
+
+        storageEngine = 'sqlite';
+        attempts = data.attempts || [];
+        matches = data.matches || [];
+
+        if (attempts.length === 0 && matches.length === 0 && (localA.length > 0 || localM.length > 0)) {
+          await fetch('/api/import', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ attempts: localA, matches: localM })
+          });
+          const reload = await (await fetch('/api/data', { cache: 'no-store' })).json();
+          attempts = reload.attempts || [];
+          matches = reload.matches || [];
+        }
+      } catch (e) {
+        storageEngine = 'local';
+        attempts = localA;
+        matches = localM;
+      }
+      renderAllRankings();
+    }
+
+    async function persistAttempts(newItems) {
+      if (!newItems.length) return;
+      saveLocal(STORE_KEY, attempts);
+      if (storageEngine === 'sqlite') {
+        try {
+          await fetch('/api/attempts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ attempts: newItems })
+          });
+        } catch (e) { console.error('Falha ao gravar no SQLite:', e); }
+      }
+    }
+
+    async function persistMatch(matchItem) {
+      saveLocal(MATCH_KEY, matches);
+      if (storageEngine === 'sqlite') {
+        try {
+          await fetch('/api/matches', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(matchItem)
+          });
+        } catch (e) { console.error('Falha ao gravar partida no SQLite:', e); }
+      }
+    }
+
+    // Sons via Web Audio API
+    function playTone(freq, duration = 0.08, type = 'sine', gainVal = 0.07, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+      } catch (e) {}
+    }
+
+    function playFanfare(isRecord) {
+      if (isRecord) {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.15, 'triangle', 0.09, i * 0.08));
+      } else {
+        [440, 554.37, 659.25].forEach((f, i) => playTone(f, 0.11, 'triangle', 0.07, i * 0.07));
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    modeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (roundActive) return;
+        currentGameMode = btn.dataset.mode;
+        modeButtons.forEach(b => b.classList.toggle('active', b === btn));
+        updateRoundInfo();
+      });
+    });
+
+    ['nameAzul', 'nameAmarelo'].forEach(id => {
+      const cor = id === 'nameAzul' ? 'Azul' : 'Amarelo';
+      document.getElementById(id).addEventListener('input', (e) => {
+        e.target.classList.remove('warn');
+        if (activePlayers[cor] && cleanName(e.target.value) !== activePlayers[cor].nome) {
+          activePlayers[cor] = null;
+        }
+      });
+    });
+
+    function updateWinDots() {
+      ['Azul', 'Amarelo'].forEach(cor => {
+        document.querySelectorAll(`#dots${cor} .pip`).forEach((d, idx) => d.classList.toggle('on', idx < score[cor]));
+      });
+    }
+
+    function updateConnStatus() {
+      if (writer) {
+        connDot.className = 'dot usb';
+        connText.textContent = 'Arduino USB conectado';
+      } else if (demoMode) {
+        connDot.className = 'dot demo';
+        connText.textContent = 'Simulador ativo (A / L)';
+      } else {
+        connDot.className = 'dot';
+        connText.textContent = 'Desconectado';
+      }
+    }
+
+    function updateRoundInfo() {
+      const el = document.getElementById('roundInfo');
+      if (!autoMode && roundsPlayed === 0) { el.textContent = 'Melhor de 5 • Alvo 10.000s'; return; }
+      el.textContent = `Melhor de 5 • Rodada ${roundsPlayed + (roundActive ? 1 : 0)}`;
+    }
+
+    function lockNames(lock) {
+      ['nameAzul', 'nameAmarelo'].forEach(id => document.getElementById(id).disabled = lock);
+      modeButtons.forEach(btn => btn.disabled = lock);
+    }
+
+    // Serial
+    btnConnect.addEventListener('click', async () => {
+      if (!('serial' in navigator)) {
+        alert('Use Google Chrome ou Microsoft Edge para conectar via USB (ou ative o Simulador).');
+        return;
+      }
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+
+        const textEncoder = new TextEncoderStream();
+        textEncoder.readable.pipeTo(port.writable);
+        writer = textEncoder.writable.getWriter();
+
+        setDemoMode(false);
+        btnConnect.classList.add('connected');
+        btnConnect.disabled = true;
+        document.getElementById('btnConnectLabel').textContent = 'USB Conectado';
+        updateConnStatus();
+
+        banner.textContent = 'Iniciando comunicação com Arduino...';
+        setTimeout(() => {
+          btnStart.disabled = false;
+          banner.textContent = 'Pronto para iniciar!';
+        }, 2000);
+
+        readSerialLoop();
+      } catch (err) {
+        alert('Erro ao conectar na porta Serial: ' + err.message);
+      }
+    });
+
+    function setDemoMode(on) {
+      demoMode = on;
+      document.body.classList.toggle('demo-active', on);
+      btnDemo.classList.toggle('active', on);
+      if (!writer) btnStart.disabled = !on;
+      if (!on) {
+        clearTimeout(demoEndTimeout);
+        clearTimeout(demoEarlyTimeout);
+      }
+      if (on && !autoMode) banner.textContent = 'Simulador pronto. Preencha os nomes e clique em Iniciar Partida.';
+      updateConnStatus();
+    }
+
+    btnDemo.addEventListener('click', () => {
+      if (writer) { alert('O Arduino já está conectado via USB.'); return; }
+      if (autoMode) stopAuto('Simulador desativado.');
+      setDemoMode(!demoMode);
+    });
+
+    function recordPlayerKey(rec) {
+      return rec.player_id ? rec.player_id : ('name:' + nameKey(rec.nome));
+    }
+
+    function genPlayerId() {
+      return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    }
+
+    function getKnownProfiles() {
+      const map = new Map();
+      attempts.forEach(a => {
+        const k = recordPlayerKey(a);
+        let p = map.get(k);
+        if (!p) {
+          p = { key: k, nome: cleanName(a.nome), melhorDiff: Infinity, melhorMs: 0, tentativas: 0 };
+          map.set(k, p);
+        }
+        p.tentativas++;
+        p.nome = cleanName(a.nome);
+        if (a.diff < p.melhorDiff) { p.melhorDiff = a.diff; p.melhorMs = a.ms; }
+      });
+      matches.forEach(m => {
+        const k = recordPlayerKey(m);
+        if (!map.has(k)) {
+          map.set(k, { key: k, nome: cleanName(m.nome), melhorDiff: Infinity, melhorMs: 0, tentativas: 0 });
+        }
+      });
+      return [...map.values()];
+    }
+
+    function suggestDistinctName(baseName, extraUsedKeys = []) {
+      const base = cleanName(baseName);
+      const used = new Set([
+        ...getKnownProfiles().map(p => nameKey(p.nome)),
+        ...extraUsedKeys
+      ]);
+      if (!used.has(nameKey(base))) return base;
+      let idx = 2;
+      while (used.has(nameKey(`${base} #${idx}`))) idx++;
+      return `${base} #${idx}`;
+    }
+
+    function openHomonymModal(config) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('dupModal');
+        const desc = document.getElementById('dupDesc');
+        const body = document.getElementById('dupBody');
+        const btnOk = document.getElementById('btnDupConfirm');
+        const btnCancel = document.getElementById('btnDupCancel');
+
+        desc.textContent = config.description;
+        body.innerHTML = '';
+
+        const state = {};
+        config.items.forEach(item => {
+          state[item.cor] = {
+            mode: item.defaultMode,
+            existingKey: item.existing ? item.existing.key : '',
+            existingName: item.existing ? item.existing.nome : '',
+            newName: item.suggestedNew
+          };
+
+          const box = document.createElement('div');
+          box.className = 'dup-box';
+
+          const title = document.createElement('div');
+          title.className = `dup-title ${item.cor.toLowerCase()}`;
+          title.textContent = `Jogador ${item.cor}`;
+          box.appendChild(title);
+
+          if (item.allowSameChoice && item.existing) {
+            const bestTxt = item.existing.tentativas > 0
+              ? `melhor ${(item.existing.melhorMs / 1000).toFixed(3)}s`
+              : 'campeão salvo';
+            const info = document.createElement('div');
+            info.style.cssText = 'font-size:0.86rem;color:var(--muted);';
+            info.textContent = `Já existe "${item.existing.nome}" no ranking (${bestTxt}).`;
+            box.appendChild(info);
+
+            const choices = document.createElement('div');
+            choices.className = 'dup-choices';
+
+            const btnSame = document.createElement('button');
+            btnSame.type = 'button';
+            btnSame.className = `dup-choice ${state[item.cor].mode === 'same' ? 'active' : ''}`;
+            btnSame.textContent = `É o mesmo`;
+
+            const btnNew = document.createElement('button');
+            btnNew.type = 'button';
+            btnNew.className = `dup-choice ${state[item.cor].mode === 'new' ? 'active' : ''}`;
+            btnNew.textContent = `É outra pessoa`;
+
+            choices.appendChild(btnSame);
+            choices.appendChild(btnNew);
+            box.appendChild(choices);
+
+            const inp = document.createElement('input');
+            inp.className = 'dup-input';
+            inp.maxLength = 24;
+            inp.value = item.suggestedNew;
+            inp.placeholder = 'Nome para diferenciar no ranking';
+            inp.style.display = state[item.cor].mode === 'new' ? 'block' : 'none';
+            inp.addEventListener('input', () => { state[item.cor].newName = inp.value; });
+            box.appendChild(inp);
+
+            btnSame.addEventListener('click', () => {
+              state[item.cor].mode = 'same';
+              btnSame.classList.add('active');
+              btnNew.classList.remove('active');
+              inp.style.display = 'none';
+            });
+            btnNew.addEventListener('click', () => {
+              state[item.cor].mode = 'new';
+              btnNew.classList.add('active');
+              btnSame.classList.remove('active');
+              inp.style.display = 'block';
+              inp.focus();
+              inp.select();
+            });
+          } else {
+            const inp = document.createElement('input');
+            inp.className = 'dup-input';
+            inp.maxLength = 24;
+            inp.value = item.suggestedNew;
+            inp.placeholder = 'Nome para diferenciar no ranking';
+            inp.addEventListener('input', () => { state[item.cor].newName = inp.value; });
+            box.appendChild(inp);
+          }
+
+          body.appendChild(box);
+        });
+
+        function cleanup(result) {
+          modal.classList.remove('open');
+          btnOk.removeEventListener('click', onOk);
+          btnCancel.removeEventListener('click', onCancel);
+          modal.removeEventListener('click', onBackdrop);
+          resolve(result);
+        }
+
+        function onOk() {
+          const out = {};
+          const chosenNames = [];
+          for (const item of config.items) {
+            const st = state[item.cor];
+            if (st.mode === 'same') {
+              out[item.cor] = { player_id: st.existingKey, nome: st.existingName };
+              chosenNames.push(nameKey(st.existingName));
+            } else {
+              const nm = cleanName(st.newName);
+              if (!nm) { alert(`Digite um nome para o Jogador ${item.cor}.`); return; }
+              if (chosenNames.includes(nameKey(nm))) {
+                alert('Os dois nomes ainda estão iguais. Diferencie um deles (ex: #1 e #2 ou sobrenome).');
+                return;
+              }
+              chosenNames.push(nameKey(nm));
+              out[item.cor] = { player_id: genPlayerId(), nome: nm };
+            }
+          }
+          cleanup(out);
+        }
+
+        function onCancel() { cleanup(null); }
+        function onBackdrop(e) { if (e.target === modal) cleanup(null); }
+
+        btnOk.addEventListener('click', onOk);
+        btnCancel.addEventListener('click', onCancel);
+        modal.addEventListener('click', onBackdrop);
+        modal.classList.add('open');
+      });
+    }
+
+    async function resolvePlayersBeforeStart() {
+      const elA = document.getElementById('nameAzul');
+      const elY = document.getElementById('nameAmarelo');
+      const a = cleanName(elA.value);
+      const y = cleanName(elY.value);
+
+      if (!a || !y) {
+        if (!a) elA.classList.add('warn');
+        if (!y) elY.classList.add('warn');
+        if (!confirm('Um ou ambos jogadores estão sem nome — tentativas sem nome não são salvas. Continuar?')) return false;
+      }
+
+      const profiles = getKnownProfiles();
+      const sameDual = a && y && nameKey(a) === nameKey(y) &&
+        (!activePlayers.Azul || !activePlayers.Amarelo || activePlayers.Azul.player_id === activePlayers.Amarelo.player_id);
+
+      if (sameDual) {
+        const existing = profiles.find(p => nameKey(p.nome) === nameKey(a));
+        const sugA = existing ? suggestDistinctName(a) : `${a} #1`;
+        const sugY = suggestDistinctName(a, [nameKey(sugA)]);
+        const res = await openHomonymModal({
+          description: `Dois jogadores com o nome "${a}" vão competir juntos. Diferencie abaixo para não misturar os pontos no ranking:`,
+          items: [
+            { cor: 'Azul', defaultMode: existing ? 'same' : 'new', allowSameChoice: Boolean(existing), existing, suggestedNew: sugA },
+            { cor: 'Amarelo', defaultMode: 'new', allowSameChoice: false, existing: null, suggestedNew: sugY }
+          ]
+        });
+        if (!res) return false;
+        activePlayers.Azul = res.Azul;
+        activePlayers.Amarelo = res.Amarelo;
+        elA.value = res.Azul.nome;
+        elY.value = res.Amarelo.nome;
+        return true;
+      }
+
+      const pendingItems = [];
+      [['Azul', elA, a], ['Amarelo', elY, y]].forEach(([cor, el, nome]) => {
+        if (!nome) { activePlayers[cor] = null; return; }
+        if (activePlayers[cor] && activePlayers[cor].nome === nome) return;
+        const existing = profiles.find(p => nameKey(p.nome) === nameKey(nome));
+        if (existing) {
+          const otherNome = cor === 'Azul' ? y : a;
+          const sug = suggestDistinctName(nome, otherNome ? [nameKey(otherNome)] : []);
+          pendingItems.push({ cor, defaultMode: 'new', allowSameChoice: true, existing, suggestedNew: sug });
+        } else {
+          activePlayers[cor] = { player_id: genPlayerId(), nome };
+        }
+      });
+
+      if (pendingItems.length > 0) {
+        const res = await openHomonymModal({
+          description: 'Encontramos competidor(es) com esse nome já salvos no ranking. Confirme se é a mesma pessoa ou um novo participante:',
+          items: pendingItems
+        });
+        if (!res) return false;
+        if (res.Azul) { activePlayers.Azul = res.Azul; elA.value = res.Azul.nome; }
+        if (res.Amarelo) { activePlayers.Amarelo = res.Amarelo; elY.value = res.Amarelo.nome; }
+      }
+      return true;
+    }
+
+    btnStart.addEventListener('click', async () => {
+      if (!autoMode) {
+        if (!(await resolvePlayersBeforeStart())) return;
+        autoMode = true;
+        roundsPlayed = 0;
+        startTries = 0;
+        roundActive = false;
+        clearInterval(timerInterval);
+        clearInterval(countdownInterval);
+        clearTimeout(nextTimeout);
+        clearTimeout(endResetTimeout);
+        clearTimeout(startWatchdog);
+        score.Azul = 0; score.Amarelo = 0;
+        document.getElementById('scoreAzul').textContent = '0';
+        document.getElementById('scoreAmarelo').textContent = '0';
+        updateWinDots();
+        updateRoundInfo();
+        btnStart.textContent = 'Parar Partida';
+        btnStart.classList.add('stop');
+        startRound();
+      } else {
+        stopAuto('Partida parada.', true);
+      }
+    });
+
+    function stopAuto(msg, resetNow = false) {
+      autoMode = false;
+      clearInterval(countdownInterval);
+      clearTimeout(nextTimeout);
+      clearTimeout(startWatchdog);
+      mainTimer.classList.remove('countdown');
+      btnStart.classList.remove('stop');
+      if (roundActive && !demoMode) {
+        clearInterval(timerInterval);
+        mainTimer.classList.remove('blind', 'fake', 'countdown');
+        mainTimer.textContent = '0.00s';
+        banner.textContent = 'Parando partida...';
+        btnStart.disabled = true;
+        btnStart.textContent = 'Aguardando fim...';
+        nextEl.textContent = 'Aguardando o Arduino finalizar a rodada atual.';
+        return;
+      }
+      if (roundActive && demoMode) {
+        clearInterval(timerInterval);
+        clearTimeout(demoEndTimeout);
+        clearTimeout(demoEarlyTimeout);
+        roundActive = false;
+      }
+      lockNames(false);
+      btnStart.textContent = 'Iniciar Partida';
+      btnStart.disabled = !writer && !demoMode;
+      if (resetNow) {
+        resetMatchLayout(typeof msg === 'string' ? msg : 'Partida parada. Pronto para iniciar!');
+      } else {
+        if (!roundActive) mainTimer.textContent = '0.00s';
+        nextEl.textContent = typeof msg === 'string' ? msg : 'Partida encerrada.';
+      }
+    }
+
+    async function launchRound() {
+      if (!autoMode || (!writer && !demoMode)) return;
+      mainTimer.classList.remove('countdown');
+      mainTimer.textContent = '0.00s';
+      banner.textContent = 'Valendo!';
+      ['Azul', 'Amarelo'].forEach(cor => {
+        document.getElementById('diff' + cor).textContent = 'Contando...';
+      });
+
+      if (demoMode && !writer) {
+        handleLine('STARTED');
+        clearTimeout(demoEndTimeout);
+        demoEndTimeout = setTimeout(() => {
+          if (roundActive && demoMode) handleLine('END');
+        }, DEMO_MAX_MS);
+        return;
+      }
+
+      await writer.write('START\n');
+      clearTimeout(startWatchdog);
+      startWatchdog = setTimeout(() => {
+        if (!autoMode || roundActive) return;
+        startTries++;
+        if (startTries >= 2) nextEl.textContent = 'Sem resposta do Arduino. Verifique o cabo USB ou aperte Reset.';
+        launchRound();
+      }, 2500);
+    }
+
+    function startRound() {
+      if (!autoMode || (!writer && !demoMode)) return;
+      if (score.Azul >= WINS_TO_WIN || score.Amarelo >= WINS_TO_WIN) { endGame(); return; }
+      resetUI();
+      nextEl.textContent = '';
+      roundNames = {
+        Azul: cleanName(document.getElementById('nameAzul').value),
+        Amarelo: cleanName(document.getElementById('nameAmarelo').value)
+      };
+      roundPlayerIds = {
+        Azul: activePlayers.Azul ? activePlayers.Azul.player_id : '',
+        Amarelo: activePlayers.Amarelo ? activePlayers.Amarelo.player_id : ''
+      };
+      lockNames(true);
+
+      let left = PRE_START_SECONDS;
+      mainTimer.classList.remove('blind', 'fake');
+      mainTimer.classList.add('countdown');
+      mainTimer.textContent = String(left);
+      banner.textContent = `Preparem-se! Começa em ${left}s...`;
+      ['Azul', 'Amarelo'].forEach(cor => {
+        document.getElementById('diff' + cor).textContent = 'Atenção...';
+      });
+      playTone(440, 0.08, 'sine', 0.06);
+
+      clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        if (!autoMode) {
+          clearInterval(countdownInterval);
+          return;
+        }
+        left--;
+        if (left > 0) {
+          mainTimer.textContent = String(left);
+          banner.textContent = `Preparem-se! Começa em ${left}s...`;
+          playTone(440, 0.08, 'sine', 0.06);
+        } else {
+          clearInterval(countdownInterval);
+          launchRound();
+        }
+      }, 1000);
+    }
+
+    function scheduleNextRound() {
+      if (!autoMode) return;
+      nextEl.textContent = 'Próxima rodada...';
+      clearTimeout(nextTimeout);
+      nextTimeout = setTimeout(startRound, NEXT_DELAY_MS);
+    }
+
+    function resetUI() {
+      resAzul = null;
+      resAmarelo = null;
+      banner.textContent = 'Valendo!';
+      mainTimer.textContent = '0.00s';
+      mainTimer.classList.remove('blind', 'fake');
+
+      ['Azul', 'Amarelo'].forEach(cor => {
+        document.getElementById('card' + cor).classList.remove('winner', 'locked');
+        document.getElementById('time' + cor).textContent = '--.--s';
+        document.getElementById('diff' + cor).textContent = 'Contando...';
+        const badge = document.getElementById('badge' + cor);
+        badge.textContent = '';
+        badge.classList.remove('bust');
+      });
+    }
+
+    function startVisualTimer() {
+      roundActive = true;
+      lastBeepSecond = 0;
+      lastFakeUpdate = 0;
+      updateRoundInfo();
+      startTimestamp = performance.now();
+      playTone(660, 0.08, 'sine', 0.07);
+      clearInterval(timerInterval);
+
+      const hardcore = currentGameMode === 'hardcore';
+      const hideAt = hardcore ? 1.5 : 3.0;
+
+      timerInterval = setInterval(() => {
+        const elapsed = (performance.now() - startTimestamp) / 1000;
+        const secInt = Math.floor(elapsed);
+        if (secInt >= 1 && secInt <= Math.floor(hideAt) && secInt > lastBeepSecond) {
+          lastBeepSecond = secInt;
+          playTone(secInt === Math.floor(hideAt) ? 880 : 520, 0.05, 'sine', 0.05);
+        }
+
+        if (elapsed < hideAt) {
+          mainTimer.classList.remove('blind', 'fake');
+          mainTimer.textContent = elapsed.toFixed(2) + 's';
+        } else if (hardcore) {
+          mainTimer.classList.remove('blind');
+          mainTimer.classList.add('fake');
+          if (performance.now() - lastFakeUpdate > 160) {
+            lastFakeUpdate = performance.now();
+            mainTimer.textContent = (Math.random() * 11 + 1.5).toFixed(2) + 's';
+          }
+        } else {
+          mainTimer.classList.remove('fake');
+          mainTimer.classList.add('blind');
+          mainTimer.textContent = '??.??s';
+        }
+      }, 30);
+    }
+
+    function triggerDemoPress(cor) {
+      if (!demoMode || !roundActive) return;
+      if (cor === 'Azul' && resAzul !== null) return;
+      if (cor === 'Amarelo' && resAmarelo !== null) return;
+      const ms = Math.round(performance.now() - startTimestamp);
+      handleLine(`${cor.toUpperCase()}:${ms}`);
+      if (resAzul !== null && resAmarelo !== null) {
+        clearTimeout(demoEndTimeout);
+        clearTimeout(demoEarlyTimeout);
+        demoEarlyTimeout = setTimeout(() => {
+          if (roundActive && demoMode) handleLine('END');
+        }, 260);
+      }
+    }
+
+    document.getElementById('btnKeyAzul').addEventListener('click', () => triggerDemoPress('Azul'));
+    document.getElementById('btnKeyAmarelo').addEventListener('click', () => triggerDemoPress('Amarelo'));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'a') triggerDemoPress('Azul');
+      else if (k === 'l') triggerDemoPress('Amarelo');
+    });
+
+    function handleLine(line) {
+      if (line === 'STARTED') {
+        clearTimeout(startWatchdog);
+        startTries = 0;
+        nextEl.textContent = '';
+        startVisualTimer();
+      } else if (line.startsWith('AZUL:')) {
+        resAzul = parseInt(line.split(':')[1], 10);
+        document.getElementById('cardAzul').classList.add('locked');
+        document.getElementById('timeAzul').textContent = 'PAROU!';
+        document.getElementById('diffAzul').textContent = 'Tempo travado';
+        playTone(740, 0.06, 'square', 0.045);
+      } else if (line.startsWith('AMARELO:')) {
+        resAmarelo = parseInt(line.split(':')[1], 10);
+        document.getElementById('cardAmarelo').classList.add('locked');
+        document.getElementById('timeAmarelo').textContent = 'PAROU!';
+        document.getElementById('diffAmarelo').textContent = 'Tempo travado';
+        playTone(587, 0.06, 'square', 0.045);
+      } else if (line === 'END') {
+        finishRound();
+      }
+    }
+
+    function renderDiffLine(el, ms) {
+      const absDiff = (Math.abs(ms - TARGET_MS) / 1000).toFixed(3);
+      const signed = ms - TARGET_MS;
+      if (signed === 0) el.innerHTML = `<span class="exact">Exato! (±0.000s)</span>`;
+      else if (signed < 0) el.innerHTML = `Desvio: <span class="early">-${absDiff}s</span>`;
+      else el.innerHTML = `Desvio: <span class="late">+${absDiff}s</span>`;
+    }
+
+    function finishRound() {
+      roundActive = false;
+      clearInterval(timerInterval);
+      clearTimeout(demoEndTimeout);
+      clearTimeout(demoEarlyTimeout);
+
+      if (!autoMode) {
+        lockNames(false);
+        btnStart.disabled = !writer && !demoMode;
+        btnStart.textContent = 'Iniciar Partida';
+        resetMatchLayout('Partida parada. Pronto para iniciar!');
+        return;
+      }
+
+      mainTimer.classList.remove('blind', 'fake');
+      mainTimer.textContent = '10.00s';
+
+      const diffA = resAzul !== null ? Math.abs(resAzul - TARGET_MS) : Infinity;
+      const diffY = resAmarelo !== null ? Math.abs(resAmarelo - TARGET_MS) : Infinity;
+
+      if (resAzul !== null) {
+        document.getElementById('timeAzul').textContent = (resAzul / 1000).toFixed(3) + 's';
+        renderDiffLine(document.getElementById('diffAzul'), resAzul);
+      } else {
+        document.getElementById('timeAzul').textContent = 'Esgotado';
+        document.getElementById('diffAzul').textContent = 'Não pressionou';
+      }
+
+      if (resAmarelo !== null) {
+        document.getElementById('timeAmarelo').textContent = (resAmarelo / 1000).toFixed(3) + 's';
+        renderDiffLine(document.getElementById('diffAmarelo'), resAmarelo);
+      } else {
+        document.getElementById('timeAmarelo').textContent = 'Esgotado';
+        document.getElementById('diffAmarelo').textContent = 'Não pressionou';
+      }
+
+      if (diffA < diffY) {
+        declararVencedor('Azul');
+        banner.textContent = `${roundNames.Azul || 'Jogador Azul'} chegou mais perto!`;
+      } else if (diffY < diffA) {
+        declararVencedor('Amarelo');
+        banner.textContent = `${roundNames.Amarelo || 'Jogador Amarelo'} chegou mais perto!`;
+      } else {
+        banner.textContent = diffA === Infinity ? 'Ninguém apertou!' : 'Empate técnico!';
+        playTone(330, 0.12, 'triangle', 0.05);
+      }
+
+      const gotRecord = registrarResultados();
+      if (diffA !== diffY) playFanfare(gotRecord);
+
+      lockNames(false);
+      roundsPlayed++;
+      updateRoundInfo();
+
+      if (score.Azul >= WINS_TO_WIN || score.Amarelo >= WINS_TO_WIN) {
+        if (autoMode) endGame();
+      } else {
+        scheduleNextRound();
+      }
+    }
+
+    function resetMatchLayout(customBanner) {
+      resAzul = null;
+      resAmarelo = null;
+      roundsPlayed = 0;
+      score.Azul = 0;
+      score.Amarelo = 0;
+      document.getElementById('scoreAzul').textContent = '0';
+      document.getElementById('scoreAmarelo').textContent = '0';
+      updateWinDots();
+      updateRoundInfo();
+      mainTimer.textContent = '0.00s';
+      mainTimer.classList.remove('blind', 'fake', 'countdown');
+      ['Azul', 'Amarelo'].forEach(cor => {
+        document.getElementById('card' + cor).classList.remove('winner', 'locked');
+        document.getElementById('time' + cor).textContent = '--.--s';
+        document.getElementById('diff' + cor).textContent = 'Aguardando';
+        document.getElementById('badge' + cor).textContent = '';
+      });
+      banner.textContent = customBanner || (writer || demoMode
+        ? 'Pronto para iniciar nova partida!'
+        : 'Conecte o Arduino USB ou ative o Simulador');
+      nextEl.textContent = '';
+    }
+
+    function endGame() {
+      const a = score.Azul, y = score.Amarelo;
+      const nomeAzul = cleanName(document.getElementById('nameAzul').value) || 'Azul';
+      const nomeAmarelo = cleanName(document.getElementById('nameAmarelo').value) || 'Amarelo';
+      const campeao = a > y ? nomeAzul : nomeAmarelo;
+      const winCor = a > y ? 'Azul' : 'Amarelo';
+      const nomeReal = cleanName(document.getElementById(a > y ? 'nameAzul' : 'nameAmarelo').value);
+      if (nomeReal) {
+        const pid = activePlayers[winCor] ? activePlayers[winCor].player_id : '';
+        const matchObj = { ts: Date.now(), nome: nomeReal, cor: winCor, placar: `${a}x${y}`, player_id: pid };
+        matches.push(matchObj);
+        persistMatch(matchObj);
+        renderChamps();
+        renderDatalist();
+      }
+      playFanfare(true);
+      stopAuto(`Placar final: ${a} x ${y} · Reiniciando tela...`);
+      banner.textContent = `${campeao} venceu a Melhor de 5!`;
+      updateRoundInfo();
+      clearTimeout(endResetTimeout);
+      endResetTimeout = setTimeout(() => {
+        if (!autoMode && !roundActive) resetMatchLayout();
+      }, 3200);
+    }
+
+    function registrarResultados() {
+      const recordes = {};
+      const added = [];
+      let anyGeneralRecord = false;
+      const currentMode = currentGameMode;
+
+      ['Azul', 'Amarelo'].forEach(cor => {
+        const ms = cor === 'Azul' ? resAzul : resAmarelo;
+        const nome = roundNames[cor];
+        const pid = roundPlayerIds[cor] || '';
+        if (ms === null) return;
+        if (!nome) {
+          document.getElementById('badge' + cor).textContent = 'Sem nome (não salvo)';
+          return;
+        }
+        const diff = Math.abs(ms - TARGET_MS);
+        const geral = melhorDiff();
+        const pessoal = melhorDiff(pid || ('name:' + nameKey(nome)));
+        const item = { ts: Date.now(), nome, cor, ms, diff, modo: currentMode, player_id: pid };
+        attempts.push(item);
+        added.push(item);
+
+        if (geral === null || diff < geral) {
+          recordes[cor] = 'RECORDE GERAL!';
+          anyGeneralRecord = true;
+        } else if (pessoal === null || diff < pessoal) {
+          recordes[cor] = 'Recorde pessoal!';
+        }
+      });
+
+      persistAttempts(added);
+      renderAllRankings();
+
+      Object.keys(recordes).forEach(cor => {
+        const b = document.getElementById('badge' + cor);
+        b.textContent = (b.textContent ? b.textContent + ' · ' : '') + recordes[cor];
+      });
+      return anyGeneralRecord;
+    }
+
+    function melhorDiff(playerKey) {
+      const lista = playerKey ? attempts.filter(a => recordPlayerKey(a) === playerKey) : attempts;
+      if (!lista.length) return null;
+      return Math.min(...lista.map(a => a.diff));
+    }
+
+    function modeLabel(modo) {
+      if (modo === 'hardcore') return 'Hardcore';
+      if (modo === 'no_bust') return 'Sem Estourar';
+      if (modo === 'blind') return 'Cego Total';
+      return 'Clássico';
+    }
+
+    function calcRanking() {
+      const mapa = new Map();
+      attempts.forEach(a => {
+        const k = recordPlayerKey(a);
+        let r = mapa.get(k);
+        if (!r) {
+          r = { nome: a.nome, melhorDiff: Infinity, melhorMs: 0, melhorModo: a.modo || 'classic', somaDiff: 0, tentativas: 0 };
+          mapa.set(k, r);
+        }
+        r.tentativas++;
+        r.somaDiff += a.diff;
+        r.nome = cleanName(a.nome);
+        if (a.diff < r.melhorDiff) {
+          r.melhorDiff = a.diff;
+          r.melhorMs = a.ms;
+          r.melhorModo = a.modo || 'classic';
+        }
+      });
+      return [...mapa.values()]
+        .map(r => ({ ...r, mediaDiff: r.somaDiff / r.tentativas }))
+        .sort((a, b) => a.melhorDiff - b.melhorDiff || a.mediaDiff - b.mediaDiff);
+    }
+
+    function renderDatalist() {
+      const dl = document.getElementById('playersList');
+      const nomes = new Map();
+      attempts.forEach(a => { const c = cleanName(a.nome); if (c) nomes.set(recordPlayerKey(a), c); });
+      matches.forEach(m => { const c = cleanName(m.nome); if (c) nomes.set(recordPlayerKey(m), c); });
+      dl.innerHTML = [...nomes.values()].sort().map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+    }
+
+    function renderRanking() {
+      const tbody = document.getElementById('rankBody');
+      tbody.textContent = '';
+      const top = calcRanking().slice(0, 10);
+      if (!top.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhum resultado ainda. Digite seu nome e jogue!</td></tr>';
+        return;
+      }
+      top.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        if (i < 3) tr.className = `r${i + 1}`;
+        tr.innerHTML = `
+          <td><span class="rank-num mono">${i + 1}</span></td>
+          <td class="name-cell">${escapeHtml(r.nome)}</td>
+          <td class="mono">${(r.melhorMs / 1000).toFixed(3)}s<span class="diff-sub">${formatSignedDelta(r.melhorMs)}</span></td>
+          <td><span class="mode-tag ${escapeHtml(r.melhorModo)}">${modeLabel(r.melhorModo)}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderChamps() {
+      const tbody = document.getElementById('champBody');
+      tbody.textContent = '';
+      const mapa = new Map();
+      matches.forEach(m => {
+        const k = recordPlayerKey(m);
+        let r = mapa.get(k);
+        if (!r) { r = { nome: m.nome, vitorias: 0, ultimo: 0, placar: '' }; mapa.set(k, r); }
+        r.vitorias++; r.nome = cleanName(m.nome); r.ultimo = m.ts; r.placar = m.placar || '';
+      });
+      const lista = [...mapa.values()].sort((a, b) => b.vitorias - a.vitorias || b.ultimo - a.ultimo).slice(0, 10);
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty">Ninguém ganhou uma série ainda.</td></tr>';
+        return;
+      }
+      lista.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        if (i < 3) tr.className = `r${i + 1}`;
+        tr.innerHTML = `
+          <td><span class="rank-num mono">${i + 1}</span></td>
+          <td class="name-cell">${escapeHtml(r.nome)}</td>
+          <td class="mono">${r.vitorias}</td>
+          <td class="mono">${escapeHtml(r.placar || '-')}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAllRankings() {
+      renderRanking();
+      renderChamps();
+      renderDatalist();
+    }
+
+    function csvCell(v) {
+      let t = String(v);
+      if (/^[=+\-@]/.test(t)) t = "'" + t;
+      return '"' + t.replace(/"/g, '""') + '"';
+    }
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      if (!attempts.length) { alert('Ainda não há dados para exportar.'); return; }
+      if (storageEngine === 'sqlite') {
+        window.location.href = '/api/export.csv';
+        return;
+      }
+      const linhas = ['Data/Hora;Nome;Cor;Tempo (s);Diferenca Absoluta (s);Desvio (s)'];
+      attempts.forEach(a => {
+        const signed = ((a.ms - TARGET_MS) / 1000).toFixed(3).replace('.', ',');
+        linhas.push([
+          csvCell(new Date(a.ts).toLocaleString('pt-BR')),
+          csvCell(a.nome),
+          csvCell(a.cor),
+          (a.ms / 1000).toFixed(3).replace('.', ','),
+          (a.diff / 1000).toFixed(3).replace('.', ','),
+          csvCell(signed)
+        ].join(';'));
+      });
+      const blob = new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'desafio10s_resultados.csv';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    });
+
+    document.getElementById('btnClear').addEventListener('click', async () => {
+      if (!confirm('Apagar TODOS os registros do banco de dados?')) return;
+      attempts = [];
+      matches = [];
+      activePlayers = { Azul: null, Amarelo: null };
+      saveLocal(STORE_KEY, attempts);
+      saveLocal(MATCH_KEY, matches);
+      if (storageEngine === 'sqlite') {
+        try { await fetch('/api/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); }
+        catch (e) {}
+      }
+      renderAllRankings();
+    });
+
+    function declararVencedor(cor) {
+      document.getElementById('card' + cor).classList.add('winner');
+      score[cor]++;
+      document.getElementById('score' + cor).textContent = score[cor];
+      updateWinDots();
+    }
+
+    async function readSerialLoop() {
+      const textDecoder = new TextDecoderStream();
+      port.readable.pipeTo(textDecoder.writable).catch(() => {});
+      reader = textDecoder.readable.getReader();
+
+      let buffer = '';
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+          for (const line of lines) {
+            try { handleLine(line.trim()); }
+            catch (e) { console.error('Erro ao processar "' + line + '":', e); }
+          }
+        }
+      } catch (e) {
+        console.error('Leitura serial interrompida:', e);
+      }
+      connectionLost();
+    }
+
+    async function connectionLost() {
+      autoMode = false;
+      roundActive = false;
+      clearInterval(countdownInterval);
+      clearTimeout(nextTimeout);
+      clearTimeout(startWatchdog);
+      clearInterval(timerInterval);
+      mainTimer.classList.remove('countdown');
+      lockNames(false);
+      try { reader.releaseLock(); } catch (e) {}
+      try { await writer.close(); } catch (e) {}
+      try { await port.close(); } catch (e) {}
+      writer = null;
+      btnStart.disabled = !demoMode;
+      btnStart.classList.remove('stop');
+      btnStart.textContent = 'Iniciar Partida';
+      btnConnect.disabled = false;
+      btnConnect.classList.remove('connected');
+      document.getElementById('btnConnectLabel').textContent = 'Conectar USB';
+      updateConnStatus();
+      nextEl.textContent = 'Conexão USB perdida. Reconecte ou ative o Simulador.';
+    }
+
+    updateWinDots();
+    updateConnStatus();
+    initStorage();
+  </script>
+</body>
+</html>
