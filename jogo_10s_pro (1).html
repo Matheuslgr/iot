@@ -575,6 +575,124 @@
       .topbar { padding: 14px 18px; }
       .players { grid-template-columns: 1fr; }
     }
+
+    /* Visual do mockup: painel arcade compacto, neon e com alto contraste. */
+    :root {
+      --bg: #090b18;
+      --surface: #12162b;
+      --surface-2: #1a2040;
+      --border: #273158;
+      --border-strong: #354173;
+      --text: #f4f5ff;
+      --muted: #8794c4;
+      --dim: #5f6b98;
+      --azul: #10d8f5;
+      --amarelo: #ffc437;
+      --gold: #ffc437;
+    }
+
+    * { font-family: 'Arial Black', 'Trebuchet MS', sans-serif; }
+    body { background: var(--bg); }
+    .mono { font-family: 'Courier New', monospace; }
+
+    .topbar {
+      padding: 17px 28px 14px;
+      border-bottom: 0;
+    }
+    .brand { gap: 14px; }
+    .brand h1 {
+      font-size: 1.42rem;
+      letter-spacing: .035em;
+      text-transform: uppercase;
+    }
+    .status-dot { font-family: 'Courier New', monospace; font-size: .72rem; color: #8590bd; }
+    .status-dot .dot { display: none; }
+    .actions button { border-color: #29355e; background: transparent; border-radius: 10px; padding: 9px 14px; font-size: .78rem; }
+    #btnDemo { border-color: var(--azul); color: var(--azul); }
+
+    .main {
+      width: 100%;
+      max-width: none;
+      padding: 10px 22px 36px;
+      grid-template-columns: minmax(0, 1fr) minmax(360px, 390px);
+      gap: 24px;
+    }
+    .stage { gap: 18px; align-items: stretch; }
+    .mode-bar { align-self: center; max-width: 258px; padding: 4px; border-radius: 12px; background: #11162c; }
+    .mode-btn { padding: 9px 10px; font-size: .78rem; }
+    .mode-btn .mode-hint { font-size: .65rem; }
+    .mode-btn.active { color: var(--azul); background: #1a2140; border-color: transparent; }
+    .mode-btn.active .mode-hint { color: var(--azul); }
+
+    .timer-wrap { margin: 42px 0 8px; }
+    #mainTimer { font-family: 'Arial Black', sans-serif; font-size: clamp(4.6rem, 8vw, 7rem); letter-spacing: -.075em; text-shadow: 0 0 18px rgba(16,216,245,.26); }
+    #mainTimer.blind { color: #f4f5ff; }
+    #roundInfo { margin-top: 14px; font-family: 'Trebuchet MS', sans-serif; font-size: .82rem; text-transform: none; letter-spacing: .02em; color: #8794c4; }
+
+    .players { gap: 72px; position: relative; }
+    .players::after { content: 'VS'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; border: 1px solid #29355e; border-radius: 50%; background: var(--bg); color: #8290c5; display: grid; place-items: center; font-size: .78rem; }
+    .card { min-height: 282px; padding: 20px 18px 17px; gap: 16px; border-radius: 16px; background: #12162b; border-color: #29345e; border-top-width: 4px; }
+    .card.azul { border-top-color: var(--azul); }
+    .card.amarelo { border-top-color: var(--amarelo); }
+    .card-head { gap: 8px; }
+    .player-label { font-size: .78rem; letter-spacing: .01em; }
+    .pips { gap: 9px; }
+    .pip { width: 16px; height: 16px; border: 0; background: #363b57; clip-path: polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 94%,50% 72%,21% 94%,32% 57%,2% 35%,39% 35%); border-radius: 0; }
+    .pip.on { background: var(--azul); }
+    .amarelo .pip.on { background: var(--amarelo); }
+    .score-num { display: none; }
+    .name-input { padding: 12px; border-radius: 10px; border-color: #29345e; font-family: 'Trebuchet MS', sans-serif; font-size: .92rem; background: #0b0e1d; }
+    .time-result { font-size: 2rem; margin-top: 14px; color: #f4f5ff; }
+    .diff-result { font-family: 'Trebuchet MS', sans-serif; font-size: .78rem; color: #8794c4; }
+    .status-badge { font-family: 'Trebuchet MS', sans-serif; font-size: .78rem; color: #8794c4; }
+    .stage-bottom { gap: 14px; margin-top: 10px; }
+    #banner { font-size: 1rem; text-transform: uppercase; }
+    #next { display: none; }
+    #btnStart { padding: 13px 34px; font-size: 1rem; border-radius: 14px; background: #ff4a9b; color: white; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 8px 22px rgba(255,74,155,.18); }
+    #btnStart:hover:not(:disabled) { background: #ff65ab; }
+
+    .ranking-panel { margin-top: 0; padding: 18px; gap: 14px; border-radius: 16px; border-color: #29345e; background: #12162b; }
+    .ranking-panel::before { content: 'Ranking'; color: var(--amarelo); font-size: 1.08rem; letter-spacing: .04em; }
+    .tabs { order: 1; padding: 4px; border: 0; border-radius: 10px; background: #090b18; }
+    .tab-btn { padding: 9px 8px; font-size: .72rem; text-transform: uppercase; }
+    .tab-btn.active { background: #1a2140; color: #f4f5ff; }
+    .tab-panel { order: 2; }
+    #tab-champs { max-height: 360px; overflow-y: auto; padding-right: 4px; }
+    table { table-layout: fixed; }
+    th { display: none; }
+    td { padding: 12px 7px; border-bottom-color: #29345e; font-size: .82rem; }
+    td:nth-child(1) { width: 32px; }
+    td:nth-child(2) { width: 1fr; }
+    td:nth-child(3) { text-align: right; }
+    td:nth-child(4) { display: none; }
+    .rank-num { background: transparent; width: 20px; font-size: .84rem; }
+    tr.r1 .rank-num { background: transparent; color: var(--amarelo); }
+    tr.r2 .rank-num { background: transparent; }
+    .name-cell { color: #f4f5ff; font-size: .84rem; }
+    .diff-sub { font-family: 'Trebuchet MS', sans-serif; font-size: .66rem; color: #8794c4; }
+    #tab-rank tr.r1 .rank-num { background: rgba(250, 204, 21, .16); color: var(--gold); }
+    #tab-rank tr.r2 .rank-num { background: rgba(203, 213, 225, .12); color: var(--silver); }
+    #tab-rank tr.r3 .rank-num { background: rgba(251, 146, 60, .14); color: var(--bronze); }
+    #tab-rank tr.r1 td.name-cell { color: var(--gold); font-weight: 700; }
+    #tab-champs tr .rank-num,
+    #tab-champs tr.r1 .rank-num,
+    #tab-champs tr.r2 .rank-num,
+    #tab-champs tr.r3 .rank-num { background: transparent; color: var(--muted); }
+    #tab-champs tr.r1 td.name-cell { color: #f4f5ff; font-weight: 400; }
+    .ranking-footer { order: 3; padding-top: 8px; border-top: 0; }
+    .footer-actions button { padding: 8px 12px; font-family: 'Trebuchet MS', sans-serif; font-size: .72rem; border-radius: 10px; }
+
+    @media (max-width: 860px) {
+      .main { grid-template-columns: 1fr; max-width: 640px; }
+      .ranking-panel { margin-top: 12px; }
+    }
+    @media (max-width: 560px) {
+      .topbar { padding: 14px 18px; }
+      .brand { flex-wrap: wrap; }
+      .players { gap: 18px; }
+      .players::after { display: none; }
+      .timer-wrap { margin-top: 24px; }
+    }
   </style>
 </head>
 <body>
@@ -607,13 +725,13 @@
           Clássico <span class="mode-hint">3s visível</span>
         </button>
         <button class="mode-btn" data-mode="hardcore" type="button">
-          Hardcore <span class="mode-hint">1.5s + distração</span>
+          Avançado <span class="mode-hint">1.5s + distração</span>
         </button>
       </div>
 
       <div class="timer-wrap">
         <div id="mainTimer" class="mono">0.00s</div>
-        <div id="roundInfo">Melhor de 5 &bull; Alvo 10.000s</div>
+        <div id="roundInfo">Melhor de 5 · pare o mais perto de 10.000s</div>
       </div>
 
       <datalist id="playersList"></datalist>
@@ -651,9 +769,9 @@
       </div>
 
       <div class="stage-bottom">
-        <div id="banner">Conecte o Arduino USB ou ative o Simulador</div>
+        <div id="banner">Pronto para jogar</div>
         <div id="next"></div>
-        <button id="btnStart" disabled type="button">Iniciar Partida</button>
+        <button id="btnStart" disabled type="button">Press Start</button>
       </div>
     </section>
 
@@ -1278,6 +1396,9 @@
       }
 
       await writer.write('START\n');
+      // O Arduino pode não enviar STARTED (ou pode enviá-lo atrasado).
+      // A contagem visual começa localmente; os tempos finais continuam vindo do Arduino.
+      startVisualTimer();
       clearTimeout(startWatchdog);
       startWatchdog = setTimeout(() => {
         if (!autoMode || roundActive) return;
@@ -1424,7 +1545,8 @@
         clearTimeout(startWatchdog);
         startTries = 0;
         nextEl.textContent = '';
-        startVisualTimer();
+        // Evita reiniciar a contagem quando STARTED chegar depois do fallback local.
+        if (!roundActive) startVisualTimer();
       } else if (line.startsWith('AZUL:')) {
         resAzul = parseInt(line.split(':')[1], 10);
         document.getElementById('cardAzul').classList.add('locked');
@@ -1607,7 +1729,7 @@
     }
 
     function modeLabel(modo) {
-      if (modo === 'hardcore') return 'Hardcore';
+      if (modo === 'hardcore') return 'Avançado';
       if (modo === 'no_bust') return 'Sem Estourar';
       if (modo === 'blind') return 'Cego Total';
       return 'Clássico';
@@ -1658,7 +1780,7 @@
         tr.innerHTML = `
           <td><span class="rank-num mono">${i + 1}</span></td>
           <td class="name-cell">${escapeHtml(r.nome)}</td>
-          <td class="mono">${(r.melhorMs / 1000).toFixed(3)}s<span class="diff-sub">${formatSignedDelta(r.melhorMs)}</span></td>
+          <td class="mono">${(r.melhorMs / 1000).toFixed(3)}s<span class="diff-sub">${formatSignedDelta(r.melhorMs)} · ${escapeHtml(modeLabel(r.melhorModo))}</span></td>
           <td><span class="mode-tag ${escapeHtml(r.melhorModo)}">${modeLabel(r.melhorModo)}</span></td>
         `;
         tbody.appendChild(tr);
@@ -1675,7 +1797,7 @@
         if (!r) { r = { nome: m.nome, vitorias: 0, ultimo: 0, placar: '' }; mapa.set(k, r); }
         r.vitorias++; r.nome = cleanName(m.nome); r.ultimo = m.ts; r.placar = m.placar || '';
       });
-      const lista = [...mapa.values()].sort((a, b) => b.vitorias - a.vitorias || b.ultimo - a.ultimo).slice(0, 10);
+      const lista = [...mapa.values()].sort((a, b) => b.vitorias - a.vitorias || b.ultimo - a.ultimo);
       if (!lista.length) {
         tbody.innerHTML = '<tr><td colspan="4" class="empty">Ninguém ganhou uma série ainda.</td></tr>';
         return;
